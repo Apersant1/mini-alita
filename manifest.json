@@ -1,9 +1,9 @@
 {
   "id": "mini-alita",
   "name": "Mini Alita",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "Apersant1 <44946280+Apersant1@users.noreply.github.com>",
-  "description": "An animated desktop companion that waves when clicked. Includes a reduced-motion setting and works offline.",
+  "description": "An animated desktop companion that waves and optionally shows Codex approval requests.",
   "license": "MIT",
   "official": false,
   "hosts": [
@@ -16,6 +16,7 @@
   "files": [
     "ASSETS.md",
     "assets/preview-widget.png",
+    "bin/mini-alita-codex-hook",
     "content/PetSprite.qml",
     "content/frames/idle-0.png",
     "content/frames/idle-1.png",
@@ -47,6 +48,13 @@
         "key": "reduceMotion",
         "type": "toggle",
         "label": "Reduce motion",
+        "group": "Mini Alita",
+        "default": false
+      },
+      {
+        "key": "codexAlerts",
+        "type": "toggle",
+        "label": "Codex approval alerts",
         "group": "Mini Alita",
         "default": false
       }

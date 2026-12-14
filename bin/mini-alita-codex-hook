@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Relay Codex approval notices to Mini Alita without making approval decisions."""
+
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import sys
+import tempfile
+import time
+
+ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
+EVENTS = (
+    "PermissionRequest",
+    "PostToolUse",
+    "Stop",
+    "Interrupt",
+    "SessionEnd",
+    "UserPromptSubmit",
+)
+MAX_PENDING = 32
+MAX_STATE_BYTES = 65536
+MAX_EVENT_BYTES = 4 * 1024 * 1024
+NOTICE_LIFETIME = 12 * 60 * 60
+
+
+def state_directory():
+    configured = Path(os.environ.get("XDG_STATE_HOME", ""))
+    base = configured if configured.is_absolute() else Path.home() / ".local/state"
+    return base / "ryoku/plugins/mini-alita"
+
+
+def valid_id(value):
+    return isinstance(value, str) and ID.fullmatch(value) is not None
+
+
+def load_pending(path, now):
+    try:
+        with path.open("rb") as state:
+            payload = json.loads(state.read(MAX_STATE_BYTES))
+    except (OSError, ValueError):
+        return {}
+
+    pending = payload.get("pending") if isinstance(payload, dict) else None
+    if not isinstance(pending, list):
+        return {}
+    return {
+        notice["sessionId"]: notice
+        for notice in pending[:MAX_PENDING]
+        if isinstance(notice, dict)
+        and valid_id(notice.get("sessionId"))
+        and type(notice.get("expiresAt")) is int
+        and notice["expiresAt"] > now
+    }
+
+
+def update_notice(payload, directory):
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    state_path = directory / "codex-approvals.json"
+    with (directory / "codex-approvals.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        now = int(time.time())
+        pending = load_pending(state_path, now)
+        if payload is not None:
+            event = payload["hook_event_name"]
+            session = payload["session_id"]
+            turn = payload.get("turn_id")
+            previous = pending.get(session)
+
+            if event == "PermissionRequest":
+                project = payload.get("cwd")
+                project = Path(project).name[:80] if isinstance(project, str) else ""
+                pending.pop(session, None)
+                notice = {
+                    "sessionId": session,
+                    "turnId": turn if valid_id(turn) else None,
+                    "project": " ".join(project.split()),
+                    "tool": payload["tool_name"][:160] if isinstance(payload.get("tool_name"), str) else "",
+                    "expiresAt": now + NOTICE_LIFETIME,
+                    "requestedAt": time.time_ns() // 1_000_000,
+                }
+                pending = {session: notice, **pending}
+            else:
+                if previous is None:
+                    return
+                same_turn = previous.get("turnId") == turn
+                if event == "PostToolUse":
+                    if not same_turn or previous.get("tool") != payload.get("tool_name"):
+                        return
+                elif event not in ("SessionEnd", "UserPromptSubmit") and not same_turn:
+                    return
+                pending.pop(session)
+
+        with tempfile.NamedTemporaryFile(mode="w", dir=directory, delete=False) as target:
+            temporary_path = Path(target.name)
+            try:
+                json.dump({"pending": list(pending.values())[:MAX_PENDING]}, target, ensure_ascii=True)
+                target.flush()
+                temporary_path.replace(state_path)
+            finally:
+                temporary_path.unlink(missing_ok=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--init", action="store_true", help="initialize the local notice file")
+    mode.add_argument("--print-config", action="store_true", help="print a Codex hooks.json example")
+    selected = parser.parse_args()
+    if selected.print_config:
+        command = shlex.quote(str(Path(__file__).resolve()))
+        print(json.dumps({"hooks": {
+            event: [{"hooks": [{"type": "command", "command": command, "timeout": 1}]}]
+            for event in EVENTS
+        }}, indent=2))
+        return
+
+    if selected.init:
+        update_notice(None, state_directory())
+        return
+
+    try:
+        raw = sys.stdin.buffer.read(MAX_EVENT_BYTES + 1)
+        if len(raw) > MAX_EVENT_BYTES:
+            return
+        payload = json.loads(raw)
+        if (
+            isinstance(payload, dict)
+            and valid_id(payload.get("session_id"))
+            and payload.get("hook_event_name") in EVENTS
+        ):
+            update_notice(payload, state_directory())
+    except (OSError, ValueError):
+        # A visual notice must never disrupt the normal approval prompt.
+        return
+
+
+if __name__ == "__main__":
+    main()
