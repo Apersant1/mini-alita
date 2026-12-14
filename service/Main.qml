@@ -55,10 +55,14 @@ Item {
 
     onAlertsEnabledChanged: now = Date.now()
 
+    // Atomic replacements can coalesce watch events during a burst of hooks.
     Timer {
-        interval: 60000
-        running: service.pending.length > 0
+        interval: 3000
+        running: service.alertsEnabled
         repeat: true
-        onTriggered: service.now = Date.now()
+        onTriggered: {
+            service.now = Date.now();
+            statusFile.reload();
+        }
     }
 }
