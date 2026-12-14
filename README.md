@@ -1,9 +1,17 @@
 # Mini Alita
 
+![Mini Alita desktop widget](assets/preview-widget.png)
+
 An animated companion for the Ryoku wallpaper. Mini Alita idles on the desktop
 and waves with a brief red pixel effect when clicked. She stays behind
 application windows. Ryoku handles placement, scale, and the widget's
 right-click settings.
+
+## Install
+
+```sh
+ryoku plugin add https://github.com/Apersant1/mini-alita --yes
+```
 
 Enable the plugin in **Ryoku Settings → Add-ons → Plugins** and select
 **Desktop widget**. Choose **Reduce motion** in the widget settings for a
