@@ -16,25 +16,38 @@ Item {
     readonly property bool reduceMotion: pluginApi?.pluginSettings?.reduceMotion ?? false
 
     readonly property var codex: pluginApi?.mainInstance ?? null
-    readonly property var attention: codex?.attention ?? null
+    readonly property var notice: codex?.displayNotice ?? null
+    readonly property string codexStatus: codex?.status ?? "idle"
     readonly property int attentionCount: codex?.pending?.length ?? 0
-    readonly property string attentionKey: attention ? attention.sessionId + ":" + attention.requestedAt : ""
-    readonly property string attentionLabel: {
-        if (!attention)
-            return "";
-        const project = typeof attention.project === "string" ? attention.project : "";
-        return project ? qsTr("Codex needs permission in %1").arg(project) : qsTr("Codex needs permission");
+    readonly property bool canOpenChat: codexStatus === "approval" || codexStatus === "ready"
+    readonly property string cueKey: canOpenChat && notice
+        ? codexStatus + ":" + notice.sessionId + ":" + (notice.requestedAt ?? notice.updatedAt)
+        : ""
+    readonly property string statusLabel: {
+        const project = typeof notice?.project === "string" ? notice.project : "";
+        switch (codexStatus) {
+        case "approval":
+            return project ? qsTr("Codex needs permission in %1").arg(project) : qsTr("Codex needs permission");
+        case "ready":
+            return project ? qsTr("Codex response available in %1").arg(project) : qsTr("Codex response available");
+        case "running":
+            return project ? qsTr("Codex is working in %1").arg(project) : qsTr("Codex is working");
+        default:
+            return qsTr("Wave to your desktop companion");
+        }
     }
 
     function activate(): void {
-        if (attention)
-            codex.openAttention();
+        if (canOpenChat)
+            codex.openCurrent();
         else
             sprite.wave();
     }
 
-    onAttentionKeyChanged: {
-        if (attentionKey)
+    onCueKeyChanged: {
+        if (cueKey && codexStatus === "ready")
+            sprite.celebrate();
+        else if (cueKey)
             sprite.wave();
     }
 
@@ -43,7 +56,7 @@ Item {
 
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Mini Alita")
-    Accessible.description: attention ? attentionLabel : qsTr("Wave to your desktop companion")
+    Accessible.description: canOpenChat ? statusLabel + ". " + qsTr("Open Codex chat") : statusLabel
     Accessible.onPressAction: tile.activate()
 
     Rectangle {
@@ -68,6 +81,7 @@ Item {
         width: height * 64 / 130
         playing: tile.visible && tile.active
         reduceMotion: tile.reduceMotion
+        working: tile.codexStatus === "running"
     }
 
     Rectangle {
@@ -76,14 +90,16 @@ Item {
         width: Math.max(19 * tile.s, badge.implicitWidth + 10 * tile.s)
         height: 19 * tile.s
         radius: height / 2
-        color: "#ffbf69"
-        visible: tile.attention !== null
+        color: tile.codexStatus === "approval" ? "#ffbf69"
+            : tile.codexStatus === "ready" ? "#9de2b5" : "#b6c7f5"
+        visible: tile.codexStatus !== "idle"
 
         Text {
             id: badge
             anchors.centerIn: parent
-            text: tile.attentionCount > 1 ? tile.attentionCount.toString() : "!"
-            color: "#261708"
+            text: tile.codexStatus === "approval" ? (tile.attentionCount > 1 ? tile.attentionCount.toString() : "!")
+                : tile.codexStatus === "ready" ? "✓" : "•"
+            color: "#222439"
             font.bold: true
             font.pixelSize: 12 * tile.s
         }
@@ -91,9 +107,9 @@ Item {
 
     Controls.ToolTip {
         id: attentionTip
-        visible: hover.hovered && tile.attention !== null
+        visible: hover.hovered && tile.codexStatus !== "idle"
         delay: 350
-        text: tile.attentionLabel + "\n" + qsTr("Open Codex chat")
+        text: tile.canOpenChat ? tile.statusLabel + "\n" + qsTr("Open Codex chat") : tile.statusLabel
         contentItem: Text {
             text: attentionTip.text
             textFormat: Text.PlainText
@@ -103,11 +119,11 @@ Item {
 
     HoverHandler {
         id: hover
-        cursorShape: tile.attention || !tile.reduceMotion ? Qt.PointingHandCursor : Qt.ArrowCursor
+        cursorShape: tile.canOpenChat || !tile.reduceMotion ? Qt.PointingHandCursor : Qt.ArrowCursor
     }
 
     TapHandler {
-        enabled: tile.attention !== null || !tile.reduceMotion
+        enabled: tile.canOpenChat || !tile.reduceMotion
         acceptedButtons: Qt.LeftButton
         gesturePolicy: TapHandler.DragThreshold
         onTapped: tile.activate()

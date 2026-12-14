@@ -13,32 +13,67 @@ Item {
         const configured = Quickshell.env("XDG_STATE_HOME") ?? "";
         return configured.startsWith("/") ? configured : Quickshell.env("HOME") + "/.local/state";
     }
-    readonly property var pending: alertsEnabled ? readPending(statusFile.text(), now) : []
+    readonly property var snapshot: alertsEnabled ? readStatus(statusFile.text(), now) : { pending: [], activity: [] }
+    readonly property var pending: snapshot.pending
     readonly property var attention: pending[0] ?? null
+    readonly property var activity: snapshot.activity
+    property var seenReady: []
+    readonly property var currentActivity: activity.find(entry =>
+        entry.state === "ready" && !seenReady.includes(noticeKey(entry)))
+        ?? activity.find(entry => entry.state === "running") ?? null
+    readonly property var displayNotice: attention ?? currentActivity
+    readonly property string status: attention ? "approval" : (currentActivity?.state ?? "idle")
     property double now: Date.now()
 
-    function readPending(text: string, timestamp: double): var {
+    function validSessionId(value: var): bool {
+        return typeof value === "string" && value.length > 0 && value.length <= 128
+            && !/[^A-Za-z0-9_-]/.test(value);
+    }
+
+    function unexpired(entries: var, timestamp: double): var {
+        if (!Array.isArray(entries))
+            return [];
+        return entries.slice(0, 32).filter(entry => entry && validSessionId(entry.sessionId)
+            && typeof entry.expiresAt === "number" && entry.expiresAt * 1000 > timestamp);
+    }
+
+    function readStatus(text: string, timestamp: double): var {
         try {
-            const entries = JSON.parse(text).pending;
-            if (Array.isArray(entries)) {
-                return entries.slice(0, 32).filter(entry => entry
-                    && typeof entry.sessionId === "string"
-                    && entry.sessionId.length > 0 && entry.sessionId.length <= 128
-                    && !/[^A-Za-z0-9_-]/.test(entry.sessionId)
-                    && typeof entry.expiresAt === "number"
-                    && entry.expiresAt * 1000 > timestamp);
-            }
+            const payload = JSON.parse(text);
+            return {
+                pending: unexpired(payload?.pending, timestamp),
+                activity: unexpired(payload?.activity, timestamp).filter(entry =>
+                    (entry.state === "ready" || entry.state === "running")
+                    && typeof entry.updatedAt === "number")
+            };
         } catch (error) {
             // The optional integration may have no state file yet.
+            return { pending: [], activity: [] };
         }
-        return [];
+    }
+
+    function openNotice(notice: var): bool {
+        if (!notice || !validSessionId(notice.sessionId))
+            return false;
+        return Qt.openUrlExternally("codex://threads/" + notice.sessionId);
     }
 
     function openAttention(): bool {
-        const notice = attention;
-        if (!notice)
+        return openNotice(attention);
+    }
+
+    function noticeKey(notice: var): string {
+        return notice.sessionId + ":" + notice.updatedAt;
+    }
+
+    function openCurrent(): bool {
+        if (status === "approval")
+            return openAttention();
+        const notice = currentActivity;
+        if (notice?.state !== "ready" || !openNotice(notice))
             return false;
-        return Qt.openUrlExternally("codex://threads/" + notice.sessionId);
+        seenReady = [noticeKey(notice)].concat(seenReady).slice(0, 32);
+        return true;
     }
 
     FileView {

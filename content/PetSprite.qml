@@ -8,28 +8,50 @@ Item {
 
     property bool playing: visible
     property bool reduceMotion: false
+    property bool working: false
 
     readonly property list<int> idleDurations: [280, 110, 110, 140, 140, 320]
     readonly property list<int> waveDurations: [140, 140, 140, 280]
-    property bool waving: false
+    readonly property list<int> readyDurations: [140, 140, 140, 140, 280]
+    readonly property list<int> workingDurations: [120, 120, 120, 120, 120, 220]
+    readonly property var sequences: [
+        { name: "idle", durations: idleDurations },
+        { name: "wave", durations: waveDurations },
+        { name: "ready", durations: readyDurations },
+        { name: "working", durations: workingDurations }
+    ]
+
+    property int gesture: 0
     property int frameIndex: 0
     property real sparkProgress: 1
 
+    readonly property int sequenceIndex: reduceMotion ? 0 : (gesture || (working ? 3 : 0))
+    readonly property list<int> durations: sequences[sequenceIndex].durations
+
     function wave(): void {
-        if (!playing || reduceMotion)
-            return;
-        frameIndex = 0;
-        waving = true;
-        animation.restart();
-        sparks.restart();
+        if (playing && !reduceMotion) {
+            gesture = 1;
+            frameIndex = 0;
+            animation.restart();
+            sparks.restart();
+        }
     }
 
+    function celebrate(): void {
+        if (playing && !reduceMotion) {
+            gesture = 2;
+            frameIndex = 0;
+            animation.restart();
+        }
+    }
+
+    onSequenceIndexChanged: frameIndex = 0
     onReduceMotionChanged: {
         if (reduceMotion) {
             sparks.stop();
             sparkProgress = 1;
+            gesture = 0;
             frameIndex = 0;
-            waving = false;
         }
     }
 
@@ -38,32 +60,43 @@ Item {
 
         running: pet.playing && !pet.reduceMotion
         repeat: true
-        interval: (pet.waving ? pet.waveDurations : pet.idleDurations)[pet.frameIndex] ?? 140
+        interval: pet.durations[pet.frameIndex] ?? 140
 
         onTriggered: {
-            const count = (pet.waving ? pet.waveDurations : pet.idleDurations).length;
-            if (pet.frameIndex + 1 < count) {
+            if (pet.frameIndex + 1 < pet.durations.length) {
                 pet.frameIndex++;
             } else {
                 pet.frameIndex = 0;
-                pet.waving = false;
+                pet.gesture = 0;
             }
         }
     }
 
     Repeater {
-        model: pet.idleDurations.length + pet.waveDurations.length
+        model: pet.sequences
 
-        delegate: Image {
+        delegate: Item {
+            id: sequence
+
             required property int index
+            required property var modelData
 
             anchors.fill: parent
-            source: index < pet.idleDurations.length
-                ? "frames/idle-" + index + ".png"
-                : "frames/wave-" + (index - pet.idleDurations.length) + ".png"
-            visible: index === (pet.waving ? pet.idleDurations.length : 0) + pet.frameIndex
-            fillMode: Image.PreserveAspectFit
-            smooth: false
+            visible: index === pet.sequenceIndex
+
+            Repeater {
+                model: sequence.modelData.durations.length
+
+                delegate: Image {
+                    required property int index
+
+                    anchors.fill: parent
+                    source: "frames/" + sequence.modelData.name + "-" + index + ".png"
+                    visible: index === pet.frameIndex
+                    fillMode: Image.PreserveAspectFit
+                    smooth: false
+                }
+            }
         }
     }
 
@@ -79,9 +112,9 @@ Item {
 
     Repeater {
         model: [
-            { x: 0.79, y: 0.26, dx: 0.09, dy: -0.07, size: 3, color: "#ff524d" },
-            { x: 0.85, y: 0.29, dx: 0.12, dy: -0.035, size: 2, color: "#ff9480" },
-            { x: 0.78, y: 0.21, dx: 0.04, dy: -0.065, size: 2, color: "#ffe2c9" }
+            { x: 0.13, y: 0.36, dx: -0.07, dy: -0.06, size: 3, color: "#ff524d" },
+            { x: 0.18, y: 0.33, dx: -0.10, dy: -0.04, size: 2, color: "#ff9480" },
+            { x: 0.17, y: 0.32, dx: -0.03, dy: -0.06, size: 2, color: "#ffe2c9" }
         ]
         delegate: Rectangle {
             required property var modelData

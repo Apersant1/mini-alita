@@ -30,12 +30,19 @@ Enable the plugin in **Ryoku Settings → Add-ons → Plugins** and select
 **Desktop widget**. Choose **Reduce motion** in the widget settings for a
 stationary pose.
 
-## Optional Codex approval alerts
+## Optional Codex activity
 
-Mini Alita can wave and display an amber badge when a connected Codex chat
-requests tool approval. Click the badge or the pet to open that chat in the
-ChatGPT desktop app. The widget shows the latest pending chat and counts other
-pending chats. Reduced motion keeps the badge and click action available.
+When enabled, Mini Alita shows events from connected Codex sessions.
+
+| Badge | Meaning |
+| --- | --- |
+| `•` | A new user prompt was submitted and Codex is working. |
+| `!` | Codex requested a supported tool approval. Click to open the chat. |
+| `✓` | Codex stopped after producing a reply. Click to open the chat. |
+
+Requests for approval take priority. Ready means that a reply is available;
+the widget does not determine whether the task succeeded. **Reduce motion**
+keeps the badges and chat links available.
 
 1. With Python 3 installed, run the bundled helper from your cloned repository:
 
@@ -47,14 +54,15 @@ pending chats. Reduced motion keeps the badge and click action available.
 2. Add the printed hook groups to the existing `hooks` object in your user
    `hooks.json` (`$CODEX_HOME/hooks.json`, normally `~/.codex/hooks.json`).
    Append the Mini Alita handlers to any existing event arrays.
-3. Review and trust the new handlers in **Settings → Hooks** in the ChatGPT
-   desktop app or with `/hooks` in Codex CLI. Turn on **Codex approval alerts**
-   in the Mini Alita widget settings.
+3. Review and trust the handlers in **Settings → Hooks** in the ChatGPT desktop
+   app or with `/hooks` in Codex CLI. Turn on **Codex approval alerts** in the
+   widget settings. Existing Mini Alita hook definitions support this update.
 
-Use the same account and `XDG_STATE_HOME` for Codex and Ryoku. This integration
-covers local sessions that emit the documented `PermissionRequest` hook. It
-does not detect chat questions, cloud tasks, or prompts outside that hook.
-Use Codex itself to approve or deny requests.
+Use the same account and `XDG_STATE_HOME` for Codex and Ryoku. The widget
+covers sessions and events delivered through Codex Hooks. In some ChatGPT
+desktop sessions, the folder-access confirmation uses an app-server request
+that does not reach these hooks. Chat questions and cloud tasks are outside
+this integration. Use Codex itself to answer or approve a request.
 
 ## Data and capabilities
 
@@ -63,13 +71,13 @@ widget settings. With it enabled, the widget also reads a small local status
 file. Only an explicit click opens a validated `codex://threads/…` link.
 Ryoku stores placement and settings. The widget starts no background commands.
 
-The separately configured hook stores the session and turn IDs, the working
-directory's basename, the tool name, and timestamps under
-`$XDG_STATE_HOME/ryoku/plugins/mini-alita/` (default
+The separately configured hook stores session and turn IDs, the working
+directory's basename, approval tool names, activity states, and timestamps
+under `$XDG_STATE_HOME/ryoku/plugins/mini-alita/` (default
 `~/.local/state/ryoku/plugins/mini-alita/`). It writes no chat text, commands,
 tool arguments, or transcripts, makes no network requests, and returns no
-approval decision. Notices expire after 12 hours. Resolving a matching tool
-request, ending its turn, or submitting a new prompt clears the notice.
+approval decision. Reply notices expire after 30 minutes. Running and approval
+indicators expire after 12 hours if no closing event arrives.
 
 [Codex Hooks](https://learn.chatgpt.com/docs/hooks) ·
 [ChatGPT deep links](https://learn.chatgpt.com/docs/app/commands#deep-links)

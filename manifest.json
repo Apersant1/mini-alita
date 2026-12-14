@@ -1,9 +1,9 @@
 {
   "id": "mini-alita",
   "name": "Mini Alita",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "author": "Apersant1 <44946280+Apersant1@users.noreply.github.com>",
-  "description": "An animated desktop companion that waves and optionally shows Codex approval requests.",
+  "description": "An animated desktop companion with optional Codex activity and approval notices.",
   "license": "MIT",
   "official": false,
   "hosts": [
@@ -24,10 +24,21 @@
     "content/frames/idle-3.png",
     "content/frames/idle-4.png",
     "content/frames/idle-5.png",
+    "content/frames/ready-0.png",
+    "content/frames/ready-1.png",
+    "content/frames/ready-2.png",
+    "content/frames/ready-3.png",
+    "content/frames/ready-4.png",
     "content/frames/wave-0.png",
     "content/frames/wave-1.png",
     "content/frames/wave-2.png",
-    "content/frames/wave-3.png"
+    "content/frames/wave-3.png",
+    "content/frames/working-0.png",
+    "content/frames/working-1.png",
+    "content/frames/working-2.png",
+    "content/frames/working-3.png",
+    "content/frames/working-4.png",
+    "content/frames/working-5.png"
   ],
   "capabilities": {
     "densities": [
