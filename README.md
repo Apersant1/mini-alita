@@ -7,6 +7,19 @@ and waves with a brief red pixel effect when clicked. She stays behind
 application windows. Ryoku handles placement, scale, and the widget's
 right-click settings.
 
+## Gallery
+
+| Idle | Click to wave |
+| --- | --- |
+| ![Mini Alita standing in her idle pose](assets/preview-idle.png) | ![Mini Alita waving with one hand raised](assets/preview-wave.png) |
+
+<details>
+<summary>Play the animation</summary>
+
+![Mini Alita idling, then waving](assets/preview-animation.gif)
+
+</details>
+
 ## Install
 
 ```sh
