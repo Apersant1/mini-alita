@@ -1,0 +1,66 @@
+{
+  "id": "alita-control",
+  "name": "Мини-Алита",
+  "version": "0.1.0",
+  "author": "Apersant1 <44946280+Apersant1@users.noreply.github.com>",
+  "description": "Visibility control for the Mini Alita Quickshell overlay.",
+  "license": "MIT",
+  "official": false,
+  "hosts": [
+    "topbarGlyph"
+  ],
+  "entryPoints": {
+    "main": "service/Main.qml",
+    "content": "content/Widget.qml",
+    "panel": "content/Panel.qml"
+  },
+  "panel": {
+    "width": 302
+  },
+  "files": [
+    "assets/alita.png",
+    "assets/preview-widget.png"
+  ],
+  "capabilities": {
+    "densities": [
+      "glyph",
+      "compact"
+    ]
+  },
+  "defaults": {
+    "host": "topbarGlyph",
+    "label": "Мини-Алита"
+  },
+  "dependencies": {
+    "commands": []
+  },
+  "metadata": {
+    "settings": [
+      {
+        "key": "visibility",
+        "type": "choice",
+        "label": "Видимость",
+        "group": "Мини-Алита",
+        "default": "agents",
+        "options": [
+          {
+            "value": "agents",
+            "label": "Только с агентами"
+          },
+          {
+            "value": "music",
+            "label": "Агенты и музыка"
+          },
+          {
+            "value": "always",
+            "label": "Всегда"
+          },
+          {
+            "value": "hidden",
+            "label": "Скрыть"
+          }
+        ]
+      }
+    ]
+  }
+}

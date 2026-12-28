@@ -6,15 +6,16 @@ import shutil
 import subprocess
 import tempfile
 
-root = Path(__file__).resolve().parents[1] / "overlay"
+root = Path(__file__).resolve().parents[1] / "overlay/audio"
 lib = runpy.run_path(root / "rhythm.py")
 assert "stream.capture.sink = true" in " ".join(lib["COMMAND"])
 d = lib["BassDetector"]()
 assert all(d.push(bytes(320)) is None for _ in range(120))
 with tempfile.TemporaryDirectory() as temp:
     base = Path(temp)
+    (base/"audio").mkdir()
     for f in ["Rhythm.qml", "rhythm.py"]:
-        shutil.copyfile(root/f, base/f)
+        shutil.copyfile(root/f, base/"audio"/f)
     mock = base/"pw-record"
     mock.write_text("""#!/usr/bin/env python3
 from array import array
@@ -30,6 +31,7 @@ time.sleep(2)
     mock.chmod(0o700)
     (base/"shell.qml").write_text("""import QtQuick
 import Quickshell
+import "audio"
 ShellRoot {
     Rhythm {
         id: rhythm

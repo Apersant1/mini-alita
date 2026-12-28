@@ -16,7 +16,7 @@ Item {
 
     Process {
         id: analyzer
-        command: ["python3", "-I", "-B", Quickshell.shellPath("rhythm.py")]
+        command: ["python3", "-I", "-B", Quickshell.shellPath("audio/rhythm.py")]
         running: rhythm.enabled
         onExited: heartbeat.stop()
         stdout: SplitParser {

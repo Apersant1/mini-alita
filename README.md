@@ -1,5 +1,34 @@
 # Mini Alita
 
+| Choose a companion | Entry point | Guide |
+| --- | --- | --- |
+| Always on top with Quickshell | [overlay/shell.qml](overlay/shell.qml) | [Movement, music and settings](overlay/README.md) |
+| On the Ryoku wallpaper | [manifest.json](manifest.json) | [Installation](#install) |
+
+The Ryoku package stays at the repository root for installation by URL.
+Its view lives in [content/](content/), its Codex service in [service/](service/)
+and the optional hook in [bin/](bin/). The standalone overlay loads the
+installed service. Enable one companion at a time to avoid duplicate pets.
+
+[Tests](tests/) · [Previews](assets/) · [Artwork credits](ASSETS.md)
+
+## QS Bar visibility control
+
+Install the [optional bar plugin](plugins/alita-control/) from the repository root
+with the standalone overlay running.
+
+```sh
+ryoku plugin add "$PWD/plugins/alita-control" --bar --yes
+```
+
+Click the portrait to show Mini Alita during agent activity, during activity
+and media playback, always, or never. The default agent mode keeps replies
+visible for 30 seconds. The button stays available when the overlay is hidden.
+
+![Mini Alita bar controls](plugins/alita-control/assets/preview-widget.png)
+
+## Ryoku desktop widget
+
 ![Mini Alita desktop widget](assets/preview-widget.png)
 
 An animated companion for the Ryoku wallpaper. Mini Alita idles on the desktop

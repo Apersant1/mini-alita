@@ -1,3 +1,6 @@
+import "ui"
+import "pet"
+import "audio"
 import QtQuick
 import QtCore
 import Quickshell
@@ -8,7 +11,32 @@ import Quickshell.Wayland
 ShellRoot {
     id: root
 
-    property bool shown: true
+    property string barMode: "always"
+    property int visibilityOverride: -1
+    readonly property bool recentReply: status === "ready" && notices.some(entry =>
+        entry.updatedAt + 30000 > (approvalService?.now ?? Date.now()))
+    readonly property bool shown: visibilityOverride >= 0 ? visibilityOverride === 1
+        : barMode === "always" || (barMode !== "hidden" &&
+          (approvalCount > 0 || runningChats.length > 0 || recentReply ||
+           (barMode === "music" && mediaPlaying)))
+
+    function loadBarMode(): void {
+        const mode = barConfig.text().trim();
+        if (["agents", "music", "always", "hidden"].includes(mode) && mode !== barMode) {
+            barMode = mode;
+            visibilityOverride = -1;
+        }
+    }
+    FileView {
+        id: barConfig
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ryoku/plugins/alita-control/visibility"
+        watchChanges: true
+        preload: true
+        printErrors: false
+        onLoaded: root.loadBarMode()
+        onFileChanged: reload()
+    }
+    Timer { interval: 10000; repeat: true; running: true; onTriggered: barConfig.reload() }
     readonly property bool onRight: preferences.rightCorner
     readonly property var runningChats: (approvalService?.activity ?? []).filter(entry => entry.state === "running")
     readonly property var notices: {
@@ -165,7 +193,11 @@ ShellRoot {
         target: "pet"
 
         function toggle(): void {
-            root.shown = !root.shown;
+            root.visibilityOverride = root.shown ? 0 : 1;
+        }
+
+        function visibilityMode(): string {
+            return root.barMode + " shown=" + root.shown + " status=" + root.status;
         }
 
         function pendingApprovals(): int {
@@ -443,7 +475,7 @@ ShellRoot {
         mask: Region {}
         Image {
             anchors.fill: parent
-            source: "frames/idle-0.png"
+            source: "pet/frames/idle-0.png"
             fillMode: Image.PreserveAspectFit
             opacity: 0.8
         }

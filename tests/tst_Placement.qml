@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../overlay" as Overlay
+import "../overlay/ui" as Overlay
 TestCase {
     name: "Placement"
     QtObject {
